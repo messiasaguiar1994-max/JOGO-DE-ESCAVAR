@@ -329,7 +329,7 @@ function camera(dt) {
 
 // ---------- tela
 let pMostra = 0; function atualizaHud() { pMostra = prog; $('#cheio').style.transform = `scaleX(${prog.toFixed(4)})`; $('#pct').textContent = prog >= 1 ? 'Tudo limpo!' : `Faltam ${kg(Math.max(100, Math.round((1 - prog) * QUILOS / 100) * 100))}`; }
-let tCom = 0; export function comentario({ nome, texto, foto = '', resposta, triste }) { const c = $('#coment'); rosto(c.querySelector('.foto'), nome, foto); c.querySelector('.t').textContent = `${nome}: ${texto}`; c.classList.add('on'); tCom = 7; if (resposta) diz(resposta, 1, triste ? 'triste' : 'curioso'); }
+let tCom = 0; export function comentario({ resposta, triste }) { /* só a voz: nada do chat aparece na tela, pra não atrapalhar o jogo */ if (resposta) diz(resposta, 1, triste ? 'triste' : 'curioso'); }
 let ultTep = -99; export function tepTep(n = 100) { pressao = Math.min(2.5, pressao + n / 80); if (cont - ultTep > 60) { ultTep = cont; diz(tira('tep', F.TEPTEP), 1, 'feliz'); } }
 const chegaram = []; // quem entrou na live: o Diego cumprimenta de vez em quando, sem atrapalhar
 
