@@ -19,7 +19,7 @@ const LOGS = []; for (const k of ['log', 'error']) { const o = console[k].bind(c
 const app = express(), http = createServer(app), io = new Server(http);
 const pasta = new URL('./public', import.meta.url).pathname, pages = criarPages('public', pasta, 'modelos/robo.glb', /\.woff2$/i);
 app.use(compression());
-app.get('/saude', (_q, r) => r.json({ ok: true, ia: E.OPENAI_API_KEY ? 'openai' : 'frases prontas', voz: E.FISH_API_KEY && VOZ ? 'fish' : 'microsoft (falta FISH_API_KEY ou STREAMER_VOICE_ID)', euler: !!E.EULER_API_KEY, githubPages: pages.ativo }));
+app.get('/saude', (_q, r) => r.json({ ok: true, ia: CHAVES_IA.length ? `openai (${CHAVES_IA.length} chave${CHAVES_IA.length > 1 ? 's' : ''})` : 'frases prontas', voz: E.FISH_API_KEY && VOZ ? 'fish' : 'microsoft (falta FISH_API_KEY ou STREAMER_VOICE_ID)', euler: !!E.EULER_API_KEY, githubPages: pages.ativo }));
 app.get('/estado', (_q, r) => r.json({ live: usuario, conectado, ultimoEvento: new Date(ultimoEvento).toISOString(), telas: io.engine.clientsCount, jogo: { prog: jogo.prog, humor: jogo.humor }, naFila: conversas.length, logs: LOGS.slice(-120) }));
 app.use((q, r, next) => { let c = ''; try { c = decodeURIComponent(q.path); } catch { } if (q.method === 'GET' && pages.redirecionar(r, c)) return; next(); });
 app.use(express.static(pasta, { maxAge: '1h', setHeaders: (r, f) => { if (/\.(html|js)$/.test(f)) r.setHeader('Cache-Control', 'no-cache'); } }));
@@ -56,11 +56,18 @@ app.get('/voz/:k', (q, r) => { const b = vozes.get(q.params.k); if (!b) return r
 // ---------- respostas do chat
 const jogo = { prog: 0, humor: 0, palavra: 'terra', visto: '' }, conversas = []; let ultResposta = 0, respondendo = false; const ultPessoa = new Map(), vistos = new Map(), ultimas = [];
 const nomeFalado = n => { const p = String(n || '').replace(/[^\p{L}\p{N}\s_.]/gu, ' ').replace(/[_.]/g, ' ').replace(/\d+/g, '').trim().split(/\s+/)[0] || ''; return p.length < 2 || arriscado(p) ? 'meu amigo' : (p[0].toUpperCase() + p.slice(1)).slice(0, 18); };
+// chaves da OpenAI: a principal e a reserva. Se uma falhar (sem crédito, inválida), descansa 10 min e entra a outra.
+const CHAVES_IA = [...new Set([E.OPENAI_API_KEY, E.OPENAI_API_KEY_2].map(k => (k || '').trim()).filter(Boolean))], iaParada = new Map();
 async function ia(n, texto) {
-  if (!E.OPENAI_API_KEY) return null;
+  if (!CHAVES_IA.length) return null;
   const pedido = `Agora no jogo: ${Math.round(jogo.prog * 100)}% limpo; ainda tem ${jogo.palavra} em cima. ${jogo.visto ? `O que você acabou de comentar que apareceu: "${jogo.visto}"` : 'Ainda não apareceu nada.'} Seu humor: ${jogo.humor > .4 ? 'radiante, acabaram de ajudar' : jogo.humor < -.3 ? 'emburrado de brincadeira, acabaram de sujar' : 'curioso'}.\nSuas últimas respostas (não repita): ${ultimas.join(' | ') || 'nenhuma'}\nComentário de ${n}: "${texto.slice(0, 180)}"`;
-  try { const r = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(9000), headers: { Authorization: `Bearer ${E.OPENAI_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: MODELO, max_tokens: 80, temperature: .95, messages: [{ role: 'system', content: PERSONA }, { role: 'user', content: pedido }] }) });
-    if (!r.ok) throw new Error('OpenAI ' + r.status + ' ' + (await r.text()).slice(0, 140)); return (await r.json()).choices?.[0]?.message?.content?.trim() || null; } catch (e) { console.log('Erro IA:', e.message); return null; }
+  for (const [i, chave] of CHAVES_IA.entries()) { if (agora() < (iaParada.get(chave) || 0)) continue;
+    try { const r = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(9000), headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: MODELO, max_tokens: 80, temperature: .95, messages: [{ role: 'system', content: PERSONA }, { role: 'user', content: pedido }] }) });
+      if (r.ok) return (await r.json()).choices?.[0]?.message?.content?.trim() || null;
+      if ([401, 403, 429].includes(r.status)) iaParada.set(chave, agora() + (r.status === 429 && !/quota/.test(await r.clone().text()) ? 20e3 : 600e3));
+      console.log(`Erro IA (chave ${i + 1}): OpenAI ${r.status}`); if (![401, 403, 429].includes(r.status)) return null;
+    } catch (e) { console.log('Erro IA:', e.message); return null; } }
+  return null;
 }
 async function responde({ nome, texto }) {
   const n = nomeFalado(nome); if (RE_CUIDADO.test(texto)) return CUIDADO(n); if (arriscado(texto) || RE_PEDE_DINHEIRO.test(texto)) return sorteia(PRONTAS.desvia)(n); if (RE_SALVE.test(texto) || /\b\d+\s*(x|vezes)\b|\b(fala|diz|repete)\b.{0,30}\b(a[ií]|comigo)\b/i.test(texto)) return sorteia(PRONTAS.salve)(n);

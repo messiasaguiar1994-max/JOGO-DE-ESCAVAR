@@ -9,7 +9,7 @@ Jogo satisfatório para live do TikTok: o Diego limpa um morro com jato de água
 - Valores dos presentes: `KG_MOEDA`, `QUILOS`, `MINUTOS` e `TIPOS`, em `src/jogo.js`. Nomes dos presentes: `presentes.js`.
 
 ## Chaves (no Render, nunca aqui)
-`EULER_API_KEY`, `OPENAI_API_KEY`, `FISH_API_KEY`, `STREAMER_VOICE_ID` (voz do Diego)
+`EULER_API_KEY`, `OPENAI_API_KEY`, `OPENAI_API_KEY_2` (reserva), `FISH_API_KEY`, `STREAMER_VOICE_ID` (voz do Diego)
 
 ## Modelos 3D (Sketchfab)
 Licença CC BY 4.0, adaptados: "phoenix bird" de NORBERTO-3D; "Medieval Fantasy Book" de Pixel; "Mech Drone" de Willy Decarpentrie; "Animated Dragon Three Motion Loops" de LasquetiSpice; "Truffle Man" de dotflare.
