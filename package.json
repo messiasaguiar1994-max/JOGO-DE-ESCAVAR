@@ -1,0 +1,11 @@
+{
+  "name": "o-que-tem-embaixo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "server.js",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.js", "build": "sh build.sh" },
+  "dependencies": { "compression": "^1.8.0", "express": "^5.1.0", "msedge-tts": "2.1.1", "socket.io": "^4.8.4", "tiktok-live-connector": "2.5.0" },
+  "devDependencies": { "esbuild": "0.28.2", "three": "0.188.0" }
+}
