@@ -249,7 +249,7 @@ function mede() { // 2x por segundo: quanto falta, em cada parte
 Terra.AREA = (6.4 / 132) * (9 / 186); let maior = 0, treme = 0, perto = 0;
 function escolheAlvo() {
   const p = parteAtual(), f = p && PARTES[p]; let b = null, m = -9;
-  for (let j = 0; j < 260; j++) { const i = Math.random() * N | 0, s = terra.sobra(i); if (s < .02) continue; const x = xDe(i), z = zDe(i); if (f && !f(x, z)) continue; const d = Math.hypot(x - mira.x, z - mira.z), v = Math.min(s, .8) - Math.abs(d - .8) * .4 + (terra.B[i] > .06 ? .25 : 0); if (v > m) { m = v; b = { x, z }; } }
+  for (let j = 0; j < 260; j++) { const i = Math.random() * N | 0, s = terra.sobra(i); if (s < .02) continue; const x = xDe(i), z = zDe(i); if (f && !f(x, z)) continue; const d = Math.hypot(x - mira.x, z - mira.z), v = Math.min(s, .8) - Math.abs(d - .8) * .4 + (terra.B[i] > .06 ? .25 : 0); if (v > m) { const w = v - (ef.reta(saiBico, tmp.set(x, terra.toque(x, z), z)) > .3 ? .7 : 0); /* prefere onde a água chega reta */ if (w > m) { m = w; b = { x, z }; } } }
   if (!b) b = pontoSujo(300); alvo = { ...b, t: 0 };
 }
 function limpa(dt) {
@@ -260,8 +260,8 @@ function limpa(dt) {
   else if (auto) { if (rs ? !alvo : !alvo || alvo.fixo || (alvo.t += dt) > 3.2 || Math.hypot(alvo.x - mira.x, alvo.z - mira.z) < .1) escolheAlvo(); const dx = alvo.x - mira.x, dz = alvo.z - mira.z, L = Math.hypot(dx, dz) || 1, v = Math.min(L / dt, rs ? 3.4 : suga ? 1.05 : .62 + Math.min(.8, bonus / terra.total * 12)); mira.x += dx / L * v * dt; mira.z += dz / L * v * dt; }
   forca += (((manual || auto) ? 1 : 0) - forca) * Math.min(1, dt * 6);
   const wx = mira.x + Math.sin(tempo * 7.3) * .07 + Math.sin(tempo * 2.1) * .1, wz = mira.z + Math.cos(tempo * 6.1) * .07 + Math.cos(tempo * 2.7) * .08; bico.set(wx, terra.toque(wx, wz), wz);
-  // se tem um paredão na frente, a água bate nele primeiro (e vai comendo o paredão), em vez de atravessar
-  if (!suga && !maq) { saiBico.set(.46, -.5, -3.1).applyMatrix4(cam.matrixWorld); for (let k = 0; k < 9 && ef.tapado(saiBico, bico); k++) { const dx = saiBico.x - bico.x, dz = saiBico.z - bico.z, L = Math.hypot(dx, dz); bico.x += dx / L * .1; bico.z += dz / L * .1; bico.y = terra.toque(bico.x, bico.z); } }
+  // água reta: se tem algo na frente, ela bate ali (e vai comendo, se for terra). Osso já limpo na frente: troca logo de alvo
+  if (!suga && !maq) { saiBico.set(.46, -.5, -3.1).applyMatrix4(cam.matrixWorld); const falta = ef.reta(saiBico, bico, bico); if (falta > .3 && auto && alvo && !rs && terra.sobra(((bico.x + 3.2) / 6.4 * 132 | 0) + 132 * ((bico.z + 4.5) / 9 * 186 | 0)) < .05) alvo.t += dt * 6; }
   // quanto limpar agora: ritmo da fase + ajuda do chat
   if (manual || auto) orc += terra.total / (MINUTOS * 60) * dt * (1 + pressao * .15);
   if (at && TIPOS[at.tipo].suja) folga = 7; else folga -= dt; const b = maq || folga > 0 ? 0 : Math.min(bonus, terra.total * TETO / 6000 * dt * (suga ? .4 : 1)); if (manual || auto) { bonus -= b; orc += b; }

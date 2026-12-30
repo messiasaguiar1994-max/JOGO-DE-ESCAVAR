@@ -53,8 +53,11 @@ export class Efeitos {
     o.updateMatrixWorld(true); const T = this.terra; let f = 0; for (const p of pontos) { V.copy(p).applyMatrix4(o.matrixWorld); let h = T.solo(V.x, V.z); if (afunda) h = Math.max(h - afunda, T.B[idx(V.x, V.z)] * (Math.abs(V.x) < 3.2 && Math.abs(V.z) < 4.5 ? 1 : 0), .012); f = Math.max(f, h + folga - V.y); }
     const u = o.userData; u.sobe ||= 0; u.sobe = f > u.sobe ? f : u.sobe + (f - u.sobe) * Math.min(1, (dt || .033) * 4); o.position.y += u.sobe; o.updateMatrixWorld(true); return u.sobe;
   }
-  tapado(a, b) { return this.arcoK(a, b, .05) > 2.2; }
-  // água e mangueira fazem um arco por cima do que estiver no caminho
+  // a água sai sempre RETA: anda do bico até o alvo e para na primeira coisa sólida. Devolve quanto faltou pra chegar.
+  reta(a, b, bate) {
+    const T = this.terra, L = a.distanceTo(b), n = Math.max(8, Math.ceil(L / .05)); for (let k = 2; k <= n; k++) { const s = k / n, x = a.x + (b.x - a.x) * s, z = a.z + (b.z - a.z) * s, y = a.y + (b.y - a.y) * s; if (T.solo(x, z) > y + .015) { const q = Math.max(0, s - .5 / n); bate?.set(a.x + (b.x - a.x) * q, a.y + (b.y - a.y) * q, a.z + (b.z - a.z) * q); return L * (1 - q); } } bate?.copy(b); return 0;
+  }
+  // a mangueira do sugador faz um arco por cima do que estiver no caminho
   arcoK(a, b, r) {
     const L = a.distanceTo(b), T = this.terra; let k = 0; for (let s = .06; s < .97; s += .03) { if (L * (1 - s) < .12) break; const x = a.x + (b.x - a.x) * s, z = a.z + (b.z - a.z) * s, y = a.y + (b.y - a.y) * s, h = Math.max(T.solo(x, z), T.solo(x + r, z), T.solo(x - r, z), T.solo(x, z + r), T.solo(x, z - r)); const perto = Math.min(1, L * (1 - s) / .5); k = Math.max(k, (h + r * perto - y) / (4 * s * (1 - s))); }
     return k;
@@ -117,7 +120,7 @@ export class Efeitos {
   bola(x, z, r, cai) { const i = this.b.findIndex(b => !b.v); if (i < 0) return; this.b[i] = { v: 1, x: x + R(-.6, .6), z: z - R(.2, 1), tx: x, tz: z, y: R(5, 6.5), vy: -1, r, cai }; }
   jato(de, ate, op, dourado, duplo, t, grosso, rosa) {
     this.uJ.t.value = t; this.uJ.op.value = op * (rosa ? 1.7 : 1); this.uJ.cor.value.setRGB(...(rosa ? [1, .42, .62] : dourado ? [1, .72, .2] : [.6, .85, 1])); this.jatos.forEach((j, i) => { j.visible = op > .02 && (i === 0 || duplo); const lado = duplo ? (i ? .05 : -.05) : 0; V.copy(ate).sub(de); const L = V.length(); j.position.copy(de); j.position.x += lado; V.x += lado * 3; j.quaternion.setFromUnitVectors(UP, V.normalize()); j.scale.set(grosso * (duplo ? .8 : 1), L, grosso * (duplo ? .8 : 1)); });
-    this.uJ.arco.value = this.arco(de, ate, .1, this.uJ.arco.value, 1 / 30); V.copy(ate).sub(de); V.y += 4 * this.uJ.arco.value; V.normalize(); this.lanca.position.copy(de); this.lanca.quaternion.setFromUnitVectors(UP, V); this.lanca.position.addScaledVector(V, -.06 * op + Math.sin(t * 60) * .006 * op);
+    V.copy(ate).sub(de).normalize(); this.lanca.position.copy(de); this.lanca.quaternion.setFromUnitVectors(UP, V); this.lanca.position.addScaledVector(V, -.06 * op + Math.sin(t * 60) * .006 * op);
   }
   passo(dt, som) {
     const T = this.terra; let i = 0;
