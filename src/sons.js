@@ -7,18 +7,20 @@ export function liga() {
   saida = c.createGain(); saida.gain.value = .9; saida.connect(geral);
   musica = c.createGain(); musica.gain.value = .11; musica.connect(geral);
   ruido = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  // jato: chiado agudo (água no ar) + ronco grave (água batendo na terra)
-  for (const [n, tipo, f, q] of [['ar', 'bandpass', 3800, .5], ['terra', 'lowpass', 620, .8], ['osso', 'bandpass', 1900, 2.2]]) {
-    const s = c.createBufferSource(); s.buffer = ruido; s.loop = true; s.playbackRate.value = .8 + Math.random() * .4;
+  // jato: água macia e grave, sem chiado de TV fora do ar (o ruído é "marrom": quase sem agudo) + borbulhas
+  const mole = c.createBuffer(1, c.sampleRate * 6, c.sampleRate), m = mole.getChannelData(0); let u = 0; for (let i = 0; i < m.length; i++) { u = (u + .045 * (Math.random() * 2 - 1)) / 1.02; m[i] = u * 1.7; } for (let i = 0; i < 4000; i++) m[m.length - 4000 + i] = m[m.length - 4000 + i] * (1 - i / 4000) + m[i] * (i / 4000);
+  for (const [n, tipo, f, q] of [['ar', 'bandpass', 900, .6], ['terra', 'lowpass', 420, .6], ['osso', 'bandpass', 700, 1.6]]) {
+    const s = c.createBufferSource(); s.buffer = mole; s.loop = true; s.loopStart = 4000 / c.sampleRate; s.playbackRate.value = .8 + Math.random() * .4;
     const fl = c.createBiquadFilter(); fl.type = tipo; fl.frequency.value = f; fl.Q.value = q; const g = c.createGain(); g.gain.value = 0; s.connect(fl).connect(g).connect(saida); s.start(); jato[n] = { g, fl };
   }
   toca();
 }
 const env = (g, v, a, d, t = c.currentTime) => { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
-export function agua(forca, osso, t) {
+let proxGota = 0; export function agua(forca, osso, t) {
   if (!c) return; const k = c.currentTime, o = .85 + .15 * Math.sin(t * 9) * Math.sin(t * 5.3);
-  jato.ar.g.gain.setTargetAtTime(forca * .085 * o, k, .05); jato.terra.g.gain.setTargetAtTime(forca * .42 * (1 - osso * .7) * o, k, .05); jato.osso.g.gain.setTargetAtTime(forca * osso * .1 * o, k, .05);
-  jato.terra.fl.frequency.setTargetAtTime(480 + forca * 260, k, .1);
+  jato.ar.g.gain.setTargetAtTime(forca * .13 * o, k, .05); jato.terra.g.gain.setTargetAtTime(forca * .3 * (1 - osso * .7) * o, k, .05); jato.osso.g.gain.setTargetAtTime(forca * osso * .22 * o, k, .05);
+  jato.terra.fl.frequency.setTargetAtTime(330 + forca * 130, k, .1);
+  if (forca > .15 && k > proxGota) { proxGota = k + .05 + Math.random() * .16; const f = (osso > .5 ? 620 : 300) + Math.random() * 420; tom(f, f * (1.5 + Math.random() * .5), .035 + forca * .03, .045 + Math.random() * .04); }
 }
 function sopro(f0, f1, v, dur, tipo = 'lowpass', q = 1) { if (!c) return; const s = c.createBufferSource(); s.buffer = ruido; const fl = c.createBiquadFilter(), g = c.createGain(); fl.type = tipo; fl.Q.value = q; const t = c.currentTime; fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(f1, t + dur); env(g, v, .006, dur); s.connect(fl).connect(g).connect(saida); s.start(t, Math.random()); s.stop(t + dur + .1); }
 function tom(f0, f1, v, dur, tipo = 'sine', at = 0, dest) { if (!c) return; const o = c.createOscillator(), g = c.createGain(); o.type = tipo; const t = c.currentTime + at; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); env(g, v, .006, dur, t); o.connect(g).connect(dest || saida); o.start(t); o.stop(t + dur + .1); }
