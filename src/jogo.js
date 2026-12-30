@@ -19,8 +19,8 @@ let souVoz = true, iniciou = false, vistoFrase = '';
 const $ = s => document.querySelector(s), R = (a, b) => a + Math.random() * (b - a), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), suave = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 const pilhas = {}; const tira = (k, l, visto) => { let p = pilhas[k]; if (!p?.length) p = pilhas[k] = l.map((_, i) => i).sort(() => Math.random() - .5); const x = l[p.pop()]; if (visto) vistoFrase = x; return x; };
 
-// quem existe no jogo: ordem sorteada a cada rodada; o quadradinho só mostra quem é depois de achado
-const TODOS = Object.keys(PERSONAGENS), sorteia = ult => { let o; do o = [...TODOS].sort(() => Math.random() - .5); while (o[0] === ult); return o; };
+// quem existe no jogo: sempre na mesma ordem, começando da fase 1; o quadradinho só mostra quem é depois de achado
+const TODOS = Object.keys(PERSONAGENS), sorteia = () => [...TODOS];
 let ordem = sorteia(), pos_ = 0, quem = null, PG = null, tema = TEMAS.terra, PARTES = {}, ORDEM = [];
 const zeraAlbum = () => { $('#achados').innerHTML = TODOS.map((_, i) => `<div id="a-${i}">?</div>`).join(''); $('#nomes').textContent = `0 de ${TODOS.length} encontrados`; }; zeraAlbum();
 
@@ -310,7 +310,7 @@ function passoRevela(dt) {
   uma('album', 18.6, () => { $('#achou').classList.remove('on'); const n = achados.length; if (n < TODOS.length) { const c = $('#a-' + n); c.className = 'sim novo'; c.innerHTML = `<img src="img/p_${quem}.webp" alt="">`; achados.push(C.nome); } $('#nomes').textContent = `${achados.length} de ${TODOS.length}: ${[...achados].reverse().join(', ')}`; som.descoberta(); });
   uma('apaga', 20.2, () => { const c = $('#clarao'); c.style.background = '#07050b'; c.animate([{ opacity: 0 }, { opacity: 1, offset: .38 }, { opacity: 1, offset: .62 }, { opacity: 0 }], 3000).onfinish = () => { c.style.background = '#fff'; }; });
   if (tr > 2 && tr < 19 && Math.random() < dt * 22) ef.pingo(R(-1.8, 2), R(.1, 2.6), R(-3, 3), 'ouro');
-  if (tr > 21.5) { // próximo personagem; achou todos, começa outra rodada em ordem diferente
+  if (tr > 21.5) { // próximo personagem; achou todos, volta pra fase 1
     escuro = 0; cenario.visible = true; exibe(0); terra.u.uPuro.value = 0; pos_++; if (pos_ >= ordem.length) { ordem = sorteia(quem); pos_ = 0; achados.length = 0; zeraAlbum(); diz(tira('todos', F.TODOS), 4); }
     novaFase(); return; }
   mix.update(dt); rend.shadowMap.needsUpdate = true;
